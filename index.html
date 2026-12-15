@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090d21" />
+  <title>MitoLab — Митохондрия энергетикасы</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght+200..800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar glass">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M13 32c8-2 5-15 13-18 6-2 10 2 11 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="24" rx="19" ry="12" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+        </div>
+        <div>
+          <span class="brand-name">MitoLab</span>
+          <span class="brand-sub">Химиялық осмос зертханасы</span>
+        </div>
+      </div>
+      <div class="status-pill" id="statusPill"><i></i><span>Үлгі дайын</span></div>
+      <button class="icon-btn" id="fullscreenBtn" title="Толық экран" aria-label="Толық экран">
+        <svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+      </button>
+    </header>
+
+    <main class="workspace">
+      <section class="viewport-panel">
+        <canvas id="sceneCanvas" aria-label="Интерактивті үш өлшемді митохондрия моделі"></canvas>
+        <div class="viewport-vignette"></div>
+        <div class="model-title glass">
+          <span class="eyebrow">3D биологиялық модель</span>
+          <strong>Митохондрия</strong>
+        </div>
+        <div class="legend glass">
+          <span><i class="dot proton"></i>Протон H⁺</span>
+          <span><i class="dot electron"></i>Электрон e⁻</span>
+          <span><i class="dot atp"></i>АТФ</span>
+        </div>
+        <div class="view-actions glass">
+          <button id="rotateBtn" class="mini-btn" title="Айналдыру">↻</button>
+          <button id="zoomInBtn" class="mini-btn" title="Жақындату">＋</button>
+          <button id="zoomOutBtn" class="mini-btn" title="Қашықтату">−</button>
+          <button id="resetViewBtn" class="mini-btn" title="Бастапқы көрініс">⌂</button>
+        </div>
+        <div class="progress-card glass">
+          <div class="progress-head"><span>Жұмыс барысы</span><strong id="progressPercent">0%</strong></div>
+          <div class="progress-track"><div id="progressBar"></div></div>
+          <div class="phase-label" id="phaseLabel">Бастауға дайын</div>
+        </div>
+      </section>
+
+      <aside class="control-panel glass">
+        <div class="panel-tabs">
+          <button class="tab active" data-tab="control">Басқару</button>
+          <button class="tab" data-tab="experiment">Эксперимент</button>
+        </div>
+
+        <div class="tab-page active" id="controlPage">
+          <section class="control-section">
+            <h3>Анимация</h3>
+            <div class="button-grid">
+              <button class="control-btn primary" id="startBtn"><span class="btn-icon">▶</span>Бастау</button>
+              <button class="control-btn" id="pauseBtn"><span class="btn-icon">Ⅱ</span>Тоқтату</button>
+              <button class="control-btn" id="restartBtn"><span class="btn-icon">↺</span>Қайта бастау</button>
+            </div>
+            <div class="process-list">
+              <button class="process-btn active" data-process="protons"><i class="process-dot blue"></i>Протон қозғалысы</button>
+              <button class="process-btn" data-process="atp"><i class="process-dot green"></i>АТФ синтезі</button>
+              <button class="process-btn" data-process="electrons"><i class="process-dot yellow"></i>Электрон тізбегі</button>
+              <button class="process-btn" data-process="inner"><i class="process-dot purple"></i>Ішкі мембрана</button>
+              <button class="process-btn" data-process="full"><i class="process-dot cyan"></i>Толық митохондрия</button>
+            </div>
+            <button class="reset-colors-btn" id="resetColorsBtn">
+              <span>↺</span> Процесстер түстерін қалпына келтіру
+            </button>
+          </section>
+
+          <section class="control-section info-section">
+            <h3>Ғылыми анықтамалар</h3>
+            <div class="info-grid" id="infoGrid">
+              <button data-info="mitochondria">Митохондрия</button>
+              <button data-info="outer">Сыртқы мембрана</button>
+              <button data-info="inner">Ішкі мембрана</button>
+              <button data-info="cristae">Кристалар</button>
+              <button data-info="matrix">Матрикс</button>
+              <button data-info="gradient">Протондық градиент</button>
+              <button data-info="potential">Протондық потенциал ΔμH⁺</button>
+              <button data-info="atpsynthase">АТФ-синтаза</button>
+              <button data-info="adp">АДФ</button>
+              <button data-info="atp">АТФ</button>
+              <button data-info="chain">Электрон тасымалдау тізбегі</button>
+            </div>
+          </section>
+        </div>
+
+        <div class="tab-page" id="experimentPage">
+          <section class="control-section">
+            <h3>Эксперимент параметрлері</h3>
+            <div class="experiment-presets" aria-label="Тәжірибе режимдері">
+              <button type="button" data-experiment="low" title="pH 7.2, градиент 20%, потенциал 80 mV">
+                <strong>1</strong><span>Аз АТФ</span>
+              </button>
+              <button type="button" data-experiment="medium" title="pH 7.2, градиент 50%, потенциал 130 mV">
+                <strong>2</strong><span>Орташа</span>
+              </button>
+              <button type="button" data-experiment="high" title="pH 7.2, градиент 80%, потенциал 180 mV">
+                <strong>3</strong><span>Жоғары АТФ</span>
+              </button>
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><label for="phSlider">pH мәні</label><output id="phValue">7.2</output></div>
+              <input type="range" id="phSlider" min="6.2" max="8.2" step="0.1" value="7.2" />
+              <div class="slider-range"><span>6.2</span><span>8.2</span></div>
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><label for="gradientSlider">Протон градиенті</label><output id="gradientValue">75%</output></div>
+              <input type="range" id="gradientSlider" min="0" max="100" step="1" value="75" />
+              <div class="slider-range"><span>0</span><span>100%</span></div>
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><label for="voltageSlider">Мембраналық потенциал</label><output id="voltageValue">150 mV</output></div>
+              <input type="range" id="voltageSlider" min="50" max="220" step="1" value="150" />
+              <div class="slider-range"><span>50 mV</span><span>220 mV</span></div>
+            </div>
+          </section>
+
+          <section class="potential-formula" id="potentialFormula">
+            <h3>Протондық потенциал</h3>
+            <div class="formula">ΔμH⁺ = Δψ + (59 mV/pH) × ΔpH</div>
+            <div class="formula-substitution" id="formulaSubstitution">ΔμH⁺ = 150 + 59 × 0.75 = 194.25 mV</div>
+            <div class="formula-components">
+              <span>Δψ <strong id="deltaPsi">150 mV</strong></span>
+              <span>ΔpH <strong id="deltaPh">0.75</strong></span>
+              <span>ΔμH⁺ <strong id="deltaMu">194.25 mV</strong></span>
+            </div>
+          </section>
+
+          <section class="metric-card">
+            <div>
+              <span>АТФ синтезі</span>
+              <strong id="atpRate">42.0</strong>
+              <small>салыстырмалы бірлік/с</small>
+            </div>
+            <div class="rate-ring" id="rateRing"><span id="ratePercent">70%</span></div>
+          </section>
+          <div class="experiment-result" id="experimentResult">
+            <span id="experimentLevel">Эксперимент режимі таңдалмаған</span>
+            <strong id="experimentExpect">Параметрлерді өзгертіп нәтижені бақылаңыз</strong>
+          </div>
+          <section class="chart-section">
+            <h3>ΔμH⁺ — АТФ жылдамдығы</h3>
+            <canvas id="potentialChart"></canvas>
+          </section>
+          <section class="chart-section">
+            <h3>pH — АТФ жылдамдығы</h3>
+            <canvas id="phChart"></canvas>
+          </section>
+          <p class="model-note">Ескерту: графиктер жеңілдетілген модельдік тәуелділікті көрсетеді, нақты эксперимент дерегі емес.</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="info-modal" id="infoModal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <article class="modal-card glass">
+      <button class="modal-close" id="modalClose" aria-label="Жабу">×</button>
+      <span class="modal-kicker" id="modalKicker">Ғылыми түсініктеме</span>
+      <h2 id="modalTitle"></h2>
+      <p id="modalText"></p>
+    </article>
+  </div>
+
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="app.js?v=20261215-red-highlight"></script>
+</body>
+</html>
